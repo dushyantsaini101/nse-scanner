@@ -11,6 +11,9 @@ Row layout (index: field). 0-23 must never change order - the app reads by index
 Added 1 Dec 2026 for the Scanner tab (appended, so older app versions still work):
 24 avg value traded 20D (cr)  25 volume x 50-day avg  26 IPO base breakout (0/1)
 27 Darvas box top  28 fixed lists, space separated codes (n50 n500 fo msh)
+Added 1 Dec 2026 for PEAD (NSE stocks only; blank when no result date):
+29 last result date  30 result reaction %  31 result volume x 50D  32 sessions since result
+33 % move after the reaction  34 still above the reaction low (0/1)  35 next result date
 """
 import csv
 import json
@@ -49,6 +52,10 @@ def main():
                 # --- added for the Scanner tab ---
                 num(r['Avg_Value_20D_Cr']), num(r['Vol_x_50d']), 1 if r['IPO_Breakout'] == 'True' else 0,
                 num(r['Box_Top']), ' '.join(c for c in LIST_CODES if key in lists.get(c, {})),
+                # --- PEAD (columns may be missing in older CSVs) ---
+                r.get('Result_Date') or '', num(r.get('Result_React_pct')), num(r.get('Result_Vol_x')),
+                num(r.get('Result_Sessions')), num(r.get('Result_Drift_pct')),
+                1 if r.get('Result_Hold') == 'True' else 0, r.get('Next_Result_Date') or '',
             ])
     asof = datetime.strptime(fl['date'], '%Y-%m-%d').strftime('%d %b %Y')
     with open(OUT, 'w', encoding='utf-8') as f:

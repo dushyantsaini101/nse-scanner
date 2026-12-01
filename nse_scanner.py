@@ -468,6 +468,92 @@ def analyse(recs, latest_day, sessions, periods):
     return out
 
 
+# ---------------------------------------------------------------- results dates + PEAD
+
+def load_nse_results(latest_day):
+    """Board meetings for financial results from NSE (mainboard + SME), past ~100 days and next 30.
+    Returns {symbol: sorted list of dates}. Merged into data/result_dates.json so a bad NSE day loses nothing."""
+    path = os.path.join(DATA_DIR, "result_dates.json")
+    old = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except ValueError:
+            old = {}
+    got = {}
+    fd = (latest_day - timedelta(days=100)).strftime("%d-%m-%Y")
+    td = (latest_day + timedelta(days=30)).strftime("%d-%m-%Y")
+    for index in ("equities", "sme"):
+        raw, _ = fetch(f"https://www.nseindia.com/api/corporate-board-meetings?index={index}&from_date={fd}&to_date={td}",
+                       headers={**NSE_HEADERS, "Accept": "application/json, text/plain, */*"})
+        try:
+            rows = json.loads(raw) if raw else []
+        except ValueError:
+            rows = []
+        if isinstance(rows, dict):
+            rows = rows.get("data") or []
+        n = 0
+        for x in rows if isinstance(rows, list) else []:
+            text = f"{x.get('bm_purpose', '')} {x.get('bm_desc', '')}".lower()
+            if not re.search(r"financial result|quarterly result|half.?yearly result|audited result", text) or "cancel" in text:
+                continue
+            sym = str(x.get("bm_symbol", "")).strip().upper()
+            try:
+                d = datetime.strptime(str(x.get("bm_date", "")).strip(), "%d-%b-%Y").date().isoformat()
+            except ValueError:
+                continue
+            if sym:
+                got.setdefault(sym, set()).add(d)
+                n += 1
+        print(f"  results calendar {index}: {n} rows")
+    keep_from = (latest_day - timedelta(days=200)).isoformat()
+    out = {}
+    for sym in set(old) | set(got):
+        ds = {d for d in old.get(sym, []) if d >= keep_from} | got.get(sym, set())
+        if ds:
+            out[sym] = sorted(ds)
+    if got or not old:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(out, f, separators=(",", ":"), sort_keys=True)
+    return {k: [datetime.strptime(d, "%Y-%m-%d").date() for d in v] for k, v in out.items()}
+
+
+def pead_info(recs, rdates, latest_day):
+    """Post-earnings drift numbers from the latest result date that already has trading after it.
+    Reaction = best close of the result day and the next session vs the close before the result date
+    (covers results out during market hours and after the close)."""
+    if not rdates:
+        return {}
+    out = {}
+    nxt = [d for d in rdates if d > latest_day]
+    if nxt:
+        out["nr"] = nxt[0].isoformat()
+    past = [d for d in rdates if d <= latest_day]
+    if not past:
+        return out
+    rd = past[-1]
+    dates = [r[0] for r in recs]
+    i0 = bisect.bisect_left(dates, rd) - 1          # last session before the result date
+    if i0 < 0 or i0 + 1 >= len(recs):
+        out["rd"] = rd.isoformat()
+        return out
+    base = recs[i0][4]
+    win = recs[i0 + 1:i0 + 3]
+    vols = [r[6] for r in recs[max(0, i0 - 49):i0 + 1] if r[6]]
+    best = max(win, key=lambda r: r[4] or 0)
+    end = win[-1]
+    out.update({
+        "rd": rd.isoformat(),
+        "rr": r2((best[4] / base - 1) * 100) if base and best[4] else None,
+        "rv": r2(max(r[6] or 0 for r in win) / (sum(vols) / len(vols))) if len(vols) >= 10 else None,
+        "rs": len(recs) - 1 - i0,                    # sessions since (result day = 1)
+        "rdr": r2((recs[-1][4] / end[4] - 1) * 100) if end[4] and len(win) == 2 else None,
+        "rh": bool(recs[-1][4] > min(r[3] for r in win)),
+    })
+    return out
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -566,6 +652,11 @@ def main():
     print(f"  F&O stocks: {len(fo_list)}")
 
     # ---- analytics
+    try:
+        rdates = load_nse_results(latest_day)
+    except Exception as e:                            # results data must never stop the scanner
+        print("  results calendar failed:", e)
+        rdates = {}
     print("Calculating…")
     stocks, adj_log, charts = [], [], {}
     sess_idx = {d: i for i, d in enumerate(sessions)}
@@ -597,6 +688,11 @@ def main():
                       if prev_day and len(recs) > 1 and recs[-2][0] == prev_day else None)
             if a_prev:
                 a_prev["c"] = recs[-2][4]
+            if ex == "nse":
+                try:
+                    a["pe"] = pead_info(recs, rdates.get(r["sym"]), latest_day) or None
+                except Exception:
+                    a["pe"] = None
             if ex == "nse":
                 seg = "NSE SME" if r["series"] in NSE_SME else "NSE"
             else:
@@ -1139,7 +1235,9 @@ def write_csv(stocks, index_members, meta):
                    + ["High_52W", "From_52WH_pct", "New_52W_High", "Vol_x_50d",
                       "Darvas_Status", "Box_Top", "Box_Bottom", "Box_Sessions",
                       "IPO_Sessions", "IPO_Breakout", "Volume", "Value_Cr", "Avg_Value_20D_Cr", "Indices", "ISIN",
-                      "Momentum_Score", "Market_Cap_Cr", "Cap_Class", "Chg_2D", "Chg_3D"])
+                      "Momentum_Score", "Market_Cap_Cr", "Cap_Class", "Chg_2D", "Chg_3D",
+                      "Result_Date", "Result_React_pct", "Result_Vol_x", "Result_Sessions", "Result_Drift_pct",
+                      "Result_Hold", "Next_Result_Date"])
         for s in stocks:
             dv = s.get("dv") or {}
             w.writerow([s["s"], "BSE" if s["x"] == "B" else "NSE", s["code"], s["n"], s["seg"],
@@ -1150,7 +1248,8 @@ def write_csv(stocks, index_members, meta):
                           s["ipo"] or "", s["ib"], s["v"], s["tv"], s.get("at", ""),
                           "; ".join(idx.get(s["s"], [])) if s["x"] == "N" else "", s["i"], s["ms"],
                           s.get("mc", ""), {"L": "Large", "M": "Mid", "S": "Small", "Mi": "Micro"}.get(s.get("mcl"), ""),
-                          _chg_back(s, 0), _chg_back(s, 1)])
+                          _chg_back(s, 0), _chg_back(s, 1)]
+                       + [(s.get("pe") or {}).get(k, "") for k in ("rd", "rr", "rv", "rs", "rdr", "rh", "nr")])
     with open(os.path.join(DATA_DIR, "meta_full.json"), "w") as f:
         json.dump(meta, f, indent=1)
 
