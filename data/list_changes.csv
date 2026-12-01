@@ -172,3 +172,5 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-11-27,NSE SME,added,WATRANA,NSE,N_WATRANA,
 2026-11-27,NSE SME,removed,KKVAPOW,NSE,N_KKVAPOW,trading band / delist
 2026-11-30,NSE SME,added,FOCE,NSE,N_FOCE,
+2026-12-01,Mainboard Shift,added,SPECTSTM,NSE,N_SPECTSTM,
+2026-12-01,NSE SME,removed,SPECTSTM,NSE,N_SPECTSTM,mainboard pe migrate
