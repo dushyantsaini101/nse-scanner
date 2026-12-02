@@ -345,6 +345,11 @@ def adjust(recs, sess_idx):
         if f:
             factors[j] = f
             events.append((recs[j][0], f))
+            # exchange's "previous close" on the ex-date may still be the old, unadjusted close —
+            # scale it too, otherwise that day's 1D change shows the split/bonus as a crash
+            pc, last = recs[j][5], recs[j - 1][4]
+            if pc and last and abs(pc / last - 1) <= 0.02:
+                recs[j][5] = pc * f
     mult = 1.0
     for j in range(n - 1, -1, -1):
         if mult != 1.0:
