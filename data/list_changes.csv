@@ -174,3 +174,6 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-11-30,NSE SME,added,FOCE,NSE,N_FOCE,
 2026-12-01,Mainboard Shift,added,SPECTSTM,NSE,N_SPECTSTM,
 2026-12-01,NSE SME,removed,SPECTSTM,NSE,N_SPECTSTM,mainboard pe migrate
+2026-12-02,Mainboard Shift,added,INFINIUM,NSE,N_INFINIUM,
+2026-12-02,NSE SME,added,SHREESIDHI,NSE,N_SHREESIDHI,
+2026-12-02,NSE SME,removed,INFINIUM,NSE,N_INFINIUM,mainboard pe migrate
