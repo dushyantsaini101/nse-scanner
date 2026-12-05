@@ -524,6 +524,85 @@ def load_nse_results(latest_day):
     return {k: [datetime.strptime(d, "%Y-%m-%d").date() for d in v] for k, v in out.items()}
 
 
+# Filing categories (rule-based, no AI). Checked in this order; first match wins.
+FILING_RULES = [
+    ("Order", re.compile(r"bagging|receiving of order|awarding of order|order.{0,20}(won|receiv|bag|secur|award)|letter of (award|intent)|\bLoA\b|work order|purchase order", re.I)),
+    ("Fund raise", re.compile(r"preferential|qualified institution|\bQIP\b|rights issue|issue of securities|fund rais|warrant|private placement|debenture|\bNCD", re.I)),
+    ("Capex", re.compile(r"capacity addition|commencement of commercial production|commercial operation|new plant|capex|capacity expansion|new line.{0,5}of business", re.I)),
+    ("Rating", re.compile(r"credit rating", re.I)),
+    ("Pledge", re.compile(r"pledge|encumbrance", re.I)),
+    ("Deal", re.compile(r"acquisition|amalgamation|merger|demerger|scheme of arrangement|joint venture|stake (sale|purchase)", re.I)),
+    ("Buyback", re.compile(r"buy.?back", re.I)),
+]
+FILING_SKIP = re.compile(r"action\(s\) (taken|initiated)|orders passed|trading window|newspaper|analysts|con\. call|esop|esos|esps", re.I)
+
+
+def filing_category(desc, text):
+    if FILING_SKIP.search(desc or ""):
+        return None
+    for name, rx in FILING_RULES:
+        if rx.search(desc or ""):
+            return name
+    if (desc or "").lower() in ("general updates", "updates", "press release", "disclosure of material issue",
+                                "agreements", "outcome of board meeting", "allotment of securities"):
+        for name, rx in FILING_RULES:
+            if rx.search(text or ""):
+                return name
+    return None
+
+
+def load_nse_filings(latest_day, keep_days=10):
+    """NSE corporate announcements (mainboard + SME), last few days, only useful categories.
+    Merged into data/filings.json by seq_id so a bad NSE day loses nothing.
+    Item: [time 'YYYY-MM-DD HH:MM', symbol, 'N'|'S', category, NSE subject, short text, pdf url]"""
+    path = os.path.join(DATA_DIR, "filings.json")
+    old = []
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except ValueError:
+            old = []
+    seen = {x[7] for x in old if len(x) > 7}
+    fd = (latest_day - timedelta(days=4)).strftime("%d-%m-%Y")
+    td = (date.today()).strftime("%d-%m-%Y")
+    new = []
+    for index, seg in (("equities", "N"), ("sme", "S")):
+        raw, _ = fetch(f"https://www.nseindia.com/api/corporate-announcements?index={index}&from_date={fd}&to_date={td}",
+                       headers={**NSE_HEADERS, "Accept": "application/json, text/plain, */*"})
+        try:
+            rows = json.loads(raw) if raw else []
+        except ValueError:
+            rows = []
+        if isinstance(rows, dict):
+            rows = rows.get("data") or []
+        n = 0
+        for x in rows if isinstance(rows, list) else []:
+            sid = str(x.get("seq_id") or "")
+            desc = str(x.get("desc") or "").strip()
+            text = re.sub(r"\s+", " ", str(x.get("attchmntText") or "")).strip()
+            cat = filing_category(desc, text)
+            if not cat or not sid or sid in seen:
+                continue
+            if re.search(r"has informed the exchange (about|regarding)", text, re.I) and len(text) < 160:
+                text = ""
+            pdf = str(x.get("attchmntFile") or "")
+            if not pdf.startswith("https://"):
+                pdf = ""
+            t = str(x.get("sort_date") or "")[:16]
+            new.append([t, str(x.get("symbol") or "").strip().upper(), seg, cat, desc[:90], text[:240], pdf, sid])
+            seen.add(sid)
+            n += 1
+        print(f"  filings {index}: {len(rows) if isinstance(rows, list) else 0} announcements, {n} new kept")
+    keep_from = (latest_day - timedelta(days=keep_days)).isoformat()
+    out = [x for x in old + new if x[0][:10] >= keep_from]
+    out.sort(key=lambda x: x[0], reverse=True)
+    if new or not old:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    return out
+
+
 def pead_info(recs, rdates, latest_day):
     """Post-earnings drift numbers from the latest result date that already has trading after it.
     Reaction = best close of the result day and the next session vs the close before the result date
@@ -662,6 +741,10 @@ def main():
     except Exception as e:                            # results data must never stop the scanner
         print("  results calendar failed:", e)
         rdates = {}
+    try:
+        load_nse_filings(latest_day)
+    except Exception as e:                            # filings must never stop the scanner
+        print("  filings failed:", e)
     print("Calculating…")
     stocks, adj_log, charts = [], [], {}
     sess_idx = {d: i for i, d in enumerate(sessions)}

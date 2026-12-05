@@ -14,6 +14,8 @@ Added 1 Dec 2026 for the Scanner tab (appended, so older app versions still work
 Added 1 Dec 2026 for PEAD (NSE stocks only; blank when no result date):
 29 last result date  30 result reaction %  31 result volume x 50D  32 sessions since result
 33 % move after the reaction  34 still above the reaction low (0/1)  35 next result date
+Added 5 Dec 2026: top-level "filings" = data/filings.json (NSE announcements, rule-based category, no AI):
+ [time 'YYYY-MM-DD HH:MM', symbol, 'N' mainboard | 'S' SME, category, NSE subject, short text, pdf url]
 """
 import csv
 import json
@@ -58,9 +60,16 @@ def main():
                 1 if r.get('Result_Hold') == 'True' else 0, r.get('Next_Result_Date') or '',
             ])
     asof = datetime.strptime(fl['date'], '%Y-%m-%d').strftime('%d %b %Y')
+    filings = []
+    fp = os.path.join(HERE, 'data', 'filings.json')
+    if os.path.exists(fp):
+        try:
+            filings = [x[:7] for x in json.load(open(fp, encoding='utf-8'))]
+        except ValueError:
+            filings = []
     with open(OUT, 'w', encoding='utf-8') as f:
-        json.dump({'asof': asof, 'rows': rows}, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'scan.json: {len(rows)} rows, asof {asof} -> {OUT}')
+        json.dump({'asof': asof, 'rows': rows, 'filings': filings}, f, ensure_ascii=False, separators=(',', ':'))
+    print(f'scan.json: {len(rows)} rows, {len(filings)} filings, asof {asof} -> {OUT}')
 
 
 if __name__ == '__main__':
