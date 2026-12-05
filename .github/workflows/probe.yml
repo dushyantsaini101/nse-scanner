@@ -1,0 +1,17 @@
+name: Probe filings 2
+on:
+  push:
+    branches: [probe-filings2]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests && TZ=Asia/Kolkata python probe/run_filings.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filings
+          path: data/filings.json
