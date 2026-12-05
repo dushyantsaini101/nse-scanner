@@ -2,6 +2,9 @@ name: Probe filings 2
 on:
   push:
     branches: [probe-filings2]
+    paths: [probe/**, .github/workflows/probe.yml]
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -11,7 +14,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests && TZ=Asia/Kolkata python probe/run_filings.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: filings
-          path: data/filings.json
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -f data/filings.json && git commit -m "probe filings data" && git push origin HEAD:probe-filings2
