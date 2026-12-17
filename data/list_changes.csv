@@ -202,3 +202,6 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-12-15,NSE SME,added,YOGIRAJ,NSE,N_YOGIRAJ,
 2026-12-16,NSE SME,added,ACOL,NSE,N_ACOL,
 2026-12-16,NSE SME,removed,VSCL,NSE,N_VSCL,trading band / delist
+2026-12-17,NSE SME,added,WCART-RE,NSE,N_WCART-RE,
+2026-12-17,NSE SME,removed,JAKHARIA,NSE,N_JAKHARIA,trading band / delist
+2026-12-17,NSE SME,removed,JETKNIT,NSE,N_JETKNIT,trading band / delist
