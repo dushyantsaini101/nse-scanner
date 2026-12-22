@@ -1,12 +1,12 @@
 {
- "asOf": "21 Dec 2026",
- "generated": "22 Dec 2026, 04:40 AM",
+ "asOf": "22 Dec 2026",
+ "generated": "23 Dec 2026, 01:56 AM",
  "periodDates": {
-  "1W": "14 Dec 2026",
-  "1M": "21 Nov 2026",
-  "3M": "21 Sep 2026",
-  "6M": "22 Jun 2026",
-  "1Y": "21 Dec 2025"
+  "1W": "15 Dec 2026",
+  "1M": "22 Nov 2026",
+  "3M": "22 Sep 2026",
+  "6M": "23 Jun 2026",
+  "1Y": "22 Dec 2025"
  },
  "periods": [
   [
@@ -35,30 +35,30 @@
   ]
  ],
  "counts": {
-  "NSE": 2654,
-  "NSE SME": 461,
-  "BSE": 1562,
-  "BSE SME": 372
+  "NSE": 2644,
+  "NSE SME": 464,
+  "BSE": 1465,
+  "BSE SME": 383
  },
  "sessions": 252,
- "historyFrom": "11 Dec 2025",
- "bse": "ok (1934 BSE-only stocks, 252 sessions, 290 stocks with earlier BSE history)",
+ "historyFrom": "12 Dec 2025",
+ "bse": "ok (1848 BSE-only stocks, 252 sessions, 288 stocks with earlier BSE history)",
  "bseSeries": {
   "A": 704,
-  "B": 1669,
-  "X": 1116,
-  "Z": 76,
-  "XT": 296,
-  "T": 147,
-  "P": 12,
-  "MT": 66,
-  "M": 304,
-  "MS": 2,
-  "R": 4,
-  "F": 11
+  "B": 1667,
+  "X": 1103,
+  "Z": 59,
+  "XT": 232,
+  "T": 149,
+  "P": 9,
+  "M": 309,
+  "MT": 71,
+  "MS": 3,
+  "R": 3,
+  "F": 9
  },
- "adjustments": 4243,
- "prevAsOf": "18 Dec 2026",
- "bench3M": 5.71,
- "asOfISO": "2026-12-21"
+ "adjustments": 4209,
+ "prevAsOf": "21 Dec 2026",
+ "bench3M": 5.51,
+ "asOfISO": "2026-12-22"
 }

@@ -206,3 +206,5 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-12-17,NSE SME,removed,JAKHARIA,NSE,N_JAKHARIA,trading band / delist
 2026-12-17,NSE SME,removed,JETKNIT,NSE,N_JETKNIT,trading band / delist
 2026-12-21,NSE SME,removed,DRSDILIP,NSE,N_DRSDILIP,trading band / delist
+2026-12-22,NSE SME,added,ADD,NSE,N_ADD,
+2026-12-22,NSE SME,added,DASRA,NSE,N_DASRA,
