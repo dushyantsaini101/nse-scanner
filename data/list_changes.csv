@@ -208,3 +208,7 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-12-21,NSE SME,removed,DRSDILIP,NSE,N_DRSDILIP,trading band / delist
 2026-12-22,NSE SME,added,ADD,NSE,N_ADD,
 2026-12-22,NSE SME,added,DASRA,NSE,N_DASRA,
+2026-12-24,NSE SME,added,HARITIND,NSE,N_HARITIND,
+2026-12-24,NSE SME,removed,ARIHANTACA,NSE,N_ARIHANTACA,trading band / delist
+2026-12-24,NSE SME,removed,VERTEXPLUS,NSE,N_VERTEXPLUS,trading band / delist
+2026-12-24,NSE SME,removed,WINNY,NSE,N_WINNY,trading band / delist
