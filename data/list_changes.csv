@@ -212,3 +212,5 @@ Date,List,Change,Symbol,Exchange,Key,Reason
 2026-12-24,NSE SME,removed,ARIHANTACA,NSE,N_ARIHANTACA,trading band / delist
 2026-12-24,NSE SME,removed,VERTEXPLUS,NSE,N_VERTEXPLUS,trading band / delist
 2026-12-24,NSE SME,removed,WINNY,NSE,N_WINNY,trading band / delist
+2026-12-28,NSE SME,added,WINNY,NSE,N_WINNY,
+2026-12-28,NSE SME,removed,SPRL,NSE,N_SPRL,trading band / delist
